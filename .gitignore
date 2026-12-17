@@ -1,1 +1,16 @@
-
+build/
+out/
+cmake-build-*/
+.vs/
+.vscode/
+.idea/
+*.user
+*.exe
+*.dll
+*.pdb
+*.ilk
+*.obj
+*.lib
+workspace/
+*.log
+memory_scan.txt
