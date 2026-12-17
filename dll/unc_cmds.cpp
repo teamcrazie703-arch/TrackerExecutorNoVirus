@@ -1,3 +1,4 @@
+#include <Windows.h>
 #include "luau_0751.hpp"
 #include "tval_build.hpp"
 #include "offsets.hpp"
