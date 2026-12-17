@@ -28,6 +28,15 @@ static DWORD FindRobloxPid() {
     return pid;
 }
 
+static std::wstring GetTrackerDllPath() {
+    wchar_t exePath[MAX_PATH]{};
+    GetModuleFileNameW(nullptr, exePath, MAX_PATH);
+    std::wstring dir(exePath);
+    size_t pos = dir.find_last_of(L"\\/");
+    if (pos != std::wstring::npos) dir.resize(pos + 1);
+    return dir + L"tracker.dll";
+}
+
 static bool InjectDll(DWORD pid, const std::wstring& dllPath) {
     HANDLE hProc = OpenProcess(PROCESS_ALL_ACCESS, FALSE, pid);
     if (!hProc) return false;
@@ -64,6 +73,8 @@ static bool SendScriptToDLL(const std::string& src) {
     CloseHandle(p);
     return true;
 }
+
+extern IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandler(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam);
 
 LRESULT WINAPI WndProc(HWND h, UINT m, WPARAM w, LPARAM l) {
     if (ImGui_ImplWin32_WndProcHandler(h, m, w, l)) return true;
@@ -119,11 +130,12 @@ int WINAPI WinMain(HINSTANCE hInst, HINSTANCE, LPSTR, int) {
             if (!pid) {
                 gUI.consoleLog += "[-] RobloxPlayerBeta.exe non trovato\n";
             } else {
-                if (InjectDll(pid, L"tracker.dll")) {
+                std::wstring dllPath = GetTrackerDllPath();
+                if (InjectDll(pid, dllPath)) {
                     gUI.attached = true;
                     gUI.consoleLog += "[+] DLL iniettata nel PID " + std::to_string(pid) + "\n";
                 } else {
-                    gUI.consoleLog += "[-] Iniezione fallita (assicurati che tracker.dll sia accanto alla GUI)\n";
+                    gUI.consoleLog += "[-] Iniezione fallita\n";
                 }
             }
         }
@@ -133,7 +145,7 @@ int WINAPI WinMain(HINSTANCE hInst, HINSTANCE, LPSTR, int) {
             if (SendScriptToDLL(gUI.scriptBuf)) {
                 gUI.consoleLog += "[+] Script inviato alla DLL\n";
             } else {
-                gUI.consoleLog += "[-] Impossibile aprire il pipe (DLL non pronta?)\n";
+                gUI.consoleLog += "[-] Impossibile aprire il pipe\n";
             }
         }
 
