@@ -18,8 +18,8 @@ target_include_directories(tracker_dll PRIVATE dll)
 target_link_libraries(tracker_dll PRIVATE winhttp ws2_32)
 set_target_properties(tracker_dll PROPERTIES PREFIX "" OUTPUT_NAME "tracker")
 
-set(IMGUI_DIR third_party/imgui)
-add_executable(tracker_gui
+set(IMGUI_DIR "${CMAKE_SOURCE_DIR}/third_party/imgui")
+add_executable(tracker_gui WIN32
     gui/main.cpp
     ${IMGUI_DIR}/imgui.cpp
     ${IMGUI_DIR}/imgui_draw.cpp
