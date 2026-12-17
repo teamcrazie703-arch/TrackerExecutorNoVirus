@@ -70,7 +70,7 @@ int DispatchIPC(lua_State* L, const std::string& op,
                 const std::string& a1, const std::string& a2) {
     // Filesystem
     if (op == "readfile") { int len = 0; const char* r = Tracker_ReadFile(a1.c_str(), &len);
-        SetRet(L, r ? MakeString(L, r, len) : MakeNil()); return 1; }
+        if (r) SetRet(L, MakeString(L, r, (size_t)len)); else SetRet(L, MakeNil()); return 1; }
     if (op == "writefile") { SetRet(L, MakeBool(Tracker_WriteFile(a1.c_str(), a2.data(), (int)a2.size()))); return 1; }
     if (op == "appendfile") { SetRet(L, MakeBool(Tracker_AppendFile(a1.c_str(), a2.data(), (int)a2.size()))); return 1; }
     if (op == "isfile") { SetRet(L, MakeBool(Tracker_IsFile(a1.c_str()))); return 1; }
@@ -79,7 +79,7 @@ int DispatchIPC(lua_State* L, const std::string& op,
     if (op == "delfile") { SetRet(L, MakeBool(Tracker_DelFile(a1.c_str()))); return 1; }
     if (op == "delfolder") { SetRet(L, MakeBool(Tracker_DelFolder(a1.c_str()))); return 1; }
     if (op == "listfiles") { const char* r = Tracker_ListFiles(a1.c_str());
-        SetRet(L, r ? MakeString(L, r, strlen(r)) : MakeString(L, "", 0)); return 1; }
+        if (r) SetRet(L, MakeString(L, r, strlen(r))); else SetRet(L, MakeString(L, "", 0)); return 1; }
 
     // Misc
     if (op == "request") {
@@ -126,7 +126,8 @@ int DispatchIPC(lua_State* L, const std::string& op,
         if (cl->isC) mix(reinterpret_cast<uint64_t>(cl->c.f));
         else if (cl->l.p) {
             auto* p = cl->l.p; mix(p->sizecode);
-            for (int i = 0; i < p->sizecode; ++i) mix(reinterpret_cast<uint64_t*>(p->code)[i]);
+            auto* code = reinterpret_cast<Instruction*>(p->code);
+            for (int i = 0; i < p->sizecode; ++i) mix(static_cast<uint64_t>(code[i].val));
         }
         char b[32]; snprintf(b, sizeof(b), "%016llx", (unsigned long long)h);
         SetRet(L, MakeString(L, b, strlen(b))); return 1;
@@ -168,8 +169,9 @@ int DispatchIPC(lua_State* L, const std::string& op,
         auto* cl = ArgClosure(L, 1);
         if (!cl || cl->isC || !cl->l.p) { SetRet(L, MakeNil()); return 1; }
         auto* p = cl->l.p; std::string out;
+        TValue* karr = reinterpret_cast<TValue*>(p->k);
         for (int i = 0; i < p->sizek; ++i) {
-            TValue* k = &p->k[i];
+            TValue* k = &karr[i];
             if (k->tt == 2) { auto* ts = reinterpret_cast<TString*>(k->value); out.append(ts->data, ts->len); }
             else if (k->tt == 3) { double d; memcpy(&d, &k->value, 8); char b[32]; snprintf(b, sizeof(b), "%g", d); out += b; }
             else if (k->tt == 1) out += (k->value ? "true" : "false");
@@ -182,7 +184,8 @@ int DispatchIPC(lua_State* L, const std::string& op,
         auto* cl = ArgClosure(L, 1); int idx = atoi(a2.c_str());
         if (!cl || cl->isC || !cl->l.p) { SetRet(L, MakeNil()); return 1; }
         auto* p = cl->l.p; if (idx < 0 || idx >= p->sizek) { SetRet(L, MakeNil()); return 1; }
-        TValue* k = &p->k[idx];
+        TValue* karr = reinterpret_cast<TValue*>(p->k);
+        TValue* k = &karr[idx];
         if (k->tt == 2) { auto* ts = reinterpret_cast<TString*>(k->value); SetRet(L, MakeString(L, ts->data, ts->len)); return 1; }
         if (k->tt == 3) { double d; memcpy(&d, &k->value, 8); SetRet(L, MakeNumber(d)); return 1; }
         if (k->tt == 1) { SetRet(L, MakeBool(k->value != 0)); return 1; }
@@ -192,7 +195,8 @@ int DispatchIPC(lua_State* L, const std::string& op,
         auto* cl = ArgClosure(L, 1); int idx = atoi(a2.c_str());
         if (!cl || cl->isC || !cl->l.p) { SetRet(L, MakeBool(false)); return 1; }
         auto* p = cl->l.p; if (idx < 0 || idx >= p->sizek) { SetRet(L, MakeBool(false)); return 1; }
-        p->k[idx] = MakeString(L, a1.data(), a1.size());
+        TValue* karr = reinterpret_cast<TValue*>(p->k);
+        karr[idx] = MakeString(L, a1.data(), a1.size());
         SetRet(L, MakeBool(true)); return 1;
     }
     if (op == "debug_getstack") {
