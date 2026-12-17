@@ -9,18 +9,24 @@ on:
       - main
   workflow_dispatch:
 
-permissions:
-  contents: write
-
 jobs:
   build:
     runs-on: windows-latest
 
     steps:
-      - name: Checkout repository and submodules
+      - name: Checkout repository
         uses: actions/checkout@v4
         with:
           submodules: recursive
+
+      - name: Fetch ImGui
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "third_party/imgui/imgui.cpp")) {
+            Remove-Item -Recurse -Force "third_party/imgui" -ErrorAction SilentlyContinue
+            New-Item -ItemType Directory -Force -Path "third_party" | Out-Null
+            git clone --depth 1 https://github.com/ocornut/imgui.git third_party/imgui
+          }
 
       - name: Configure CMake
         run: cmake -B build -A x64
@@ -28,24 +34,16 @@ jobs:
       - name: Build Release
         run: cmake --build build --config Release
 
-      - name: Create ZIP with EXE and DLL
-        shell: powershell
+      - name: Package ZIP
+        shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path dist | Out-Null
           Copy-Item "build/Release/tracker_gui.exe" dist\
           Copy-Item "build/Release/tracker.dll" dist\
           Compress-Archive -Path "dist\*" -DestinationPath "TrackerMethod-Windows.zip" -Force
 
-      - name: Upload workflow artifact
+      - name: Upload Artifact
         uses: actions/upload-artifact@v4
         with:
           name: TrackerMethod-Windows
           path: TrackerMethod-Windows.zip
-
-      - name: Publish release and direct download link
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: latest
-          name: Tracker Method Latest Build
-          make_latest: true
-          files: TrackerMethod-Windows.zip
