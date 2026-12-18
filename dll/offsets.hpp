@@ -35,6 +35,7 @@ namespace offsets {
         inline const uintptr_t SphereCast       = resolve(0xA80E70);
         inline const uintptr_t BlockCast        = resolve(0xA81F90);
         inline const uintptr_t WorldRootRaycast = resolve(0xA80770);
+        inline const uintptr_t FastClusterEntityVTable = resolve(0x76185B0);
     }
     namespace Property {
         inline const uintptr_t GetProperty           = resolve(0x76DD20);
@@ -53,17 +54,27 @@ namespace offsets {
     namespace TaskScheduler {
         inline const uintptr_t Pointer   = resolve(0x9C22AF8);
         inline const uintptr_t TargetFPS = resolve(0x9C22A00);
+        inline constexpr uintptr_t target_fps = 0x86DC010; // YTECODE
     }
     namespace VisualEngine {
         inline const uintptr_t Pointer = resolve(0x87320E0);
     }
     namespace DataModel {
-        inline const uintptr_t FakeDatamodelPointer = resolve(0x86A8730);
+        // YTECODE
+        inline const uintptr_t FakeDatamodelPointer = resolve(0x940D250);
         inline constexpr uintptr_t real_datamodel   = 0x1F8;
-        inline constexpr uintptr_t scriptcontext    = 0x440;
+        inline constexpr uintptr_t scriptcontext    = 0x450;
+        inline constexpr uintptr_t workspace        = 0x168;
+        inline constexpr uintptr_t place_id         = 0x1A8;
+        inline constexpr uintptr_t game_id          = 0x1A0;
+        inline constexpr uintptr_t creator_id       = 0x198;
+        inline constexpr uintptr_t place_version    = 0x1C4;
+        inline constexpr uintptr_t game_loaded      = 0x5E8;
     }
     namespace ScriptContext {
-        inline constexpr uintptr_t encrypted_state = 0x438;
+        inline const uintptr_t Resume = resolve(0x20E9FD0);
+        inline constexpr uintptr_t require_bypass = 0xB58;
+        inline constexpr uintptr_t core_state     = 0x758;
     }
     namespace Reflection {
         inline const uintptr_t HashLookup = resolve(0x3F25200);
@@ -134,5 +145,20 @@ namespace offsets {
     }
     namespace Engine {
         inline const uintptr_t GetGlobalState = resolve(0x2018B00);
+    }
+    namespace Misc {
+        inline const uintptr_t PrintIdentity   = resolve(0x21A3DE0);
+        inline const uintptr_t CastArgs        = resolve(0x4FB3AC0);
+        inline const uintptr_t FLogDataBank    = resolve(0x86B48E0);
+        inline const uintptr_t GetFFlag        = resolve(0x3B44700);
+        inline const uintptr_t SetFFlag        = resolve(0x4FD1110);
+        inline const uintptr_t EnableLoadModule= resolve(0x6BC4C48);
+        inline const uintptr_t IdentityPtr     = resolve(0x77D1890);
+        inline const uintptr_t BooleanType     = resolve(0x7679CC0);
+    }
+    namespace Bytecode {
+        inline const uintptr_t DestroyString        = resolve(0x76E2E0);
+        inline const uintptr_t Verify               = resolve(0x24E9B2F);
+        inline const uintptr_t VerificationTableA   = resolve(0x8C0E0A0);
     }
 }
