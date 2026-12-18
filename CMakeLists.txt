@@ -12,7 +12,6 @@ add_library(tracker_dll SHARED
     dll/unc_fs.cpp
     dll/unc_http.cpp
     dll/unc_cmds.cpp
-    dll/whitelist.cpp
 )
 target_include_directories(tracker_dll PRIVATE dll)
 target_link_libraries(tracker_dll PRIVATE winhttp ws2_32)
