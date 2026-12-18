@@ -37,15 +37,22 @@ function setreadonly(t,s) return ipc("setreadonly",t,s) end
 function isreadonly(t) return ipc("isreadonly",t) end
 function getnamecallmethod() return ipc("getnamecallmethod") end
 function hookmetamethod(o,mm,h) return ipc("hookmetamethod",o,mm,h) end
-function getscripts() return {} end
-function getrunningscripts() return {} end
-function getloadedmodules() return {} end
+function getscripts() return ipc("getscripts") end
+function getrunningscripts() return ipc("getrunningscripts") end
+function getloadedmodules() return ipc("getloadedmodules") end
 function getscriptbytecode(s) return nil end
 function getscriptclosure(s) return nil end
 function getsenv(s) return nil end
 function getscripthash(s) return nil end
-function getthreadidentity() return 0 end
-function setthreadidentity(i) return nil end
+function getthreadidentity() return ipc("getthreadidentity") end
+function setthreadidentity(i) return ipc("setthreadidentity",i) end
+function gethui() return ipc("gethui") end
+function getinstances() return {} end
+function getnilinstances() return {} end
+function compareinstances(a,b) return ipc("compareinstances",a,b) end
+function cloneref(o) return ipc("cloneref",o) end
+function fireclickdetector(d, ...) return ipc("fireclickdetector",d) end
+function fireproximityprompt(p, ...) return ipc("fireproximityprompt",p) end
 function debug_getconstants(f) return ipc("debug_getconstants",f) end
 function debug_getconstant(f,i) return ipc("debug_getconstant",f,i) end
 function debug_setconstant(f,i,v) return ipc("debug_setconstant",f,i,v) end
@@ -56,7 +63,7 @@ function debug_getprotos(f) return nil end
 function debug_getproto(f,i) return nil end
 function debug_getstack(l,i) return ipc("debug_getstack",l,i) end
 function debug_setstack(l,i,v) return nil end
-function debug_getinfo(...) return ipc("debug_getinfo",...) end
+function debug_getinfo(...) return nil end
 debug = debug or {}
 debug.getconstants=debug_getconstants; debug.getconstant=debug_getconstant
 debug.setconstant=debug_setconstant; debug.getupvalues=debug_getupvalues
