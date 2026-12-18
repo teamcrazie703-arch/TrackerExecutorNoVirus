@@ -1,6 +1,7 @@
 #include <Windows.h>
 #include <cstdint>
 #include <cstring>
+#include <string>
 #include "offsets.hpp"
 #include "luau_0751.hpp"
 #include "bootstrap_src.hpp"
