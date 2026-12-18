@@ -1,78 +1,138 @@
+#pragma once
 #include <Windows.h>
 #include <cstdint>
-#include <cstring>
 
 #define resolve(a) (reinterpret_cast<uintptr_t>(GetModuleHandleA(nullptr)) + (a))
 
-// Offset usati direttamente qui (build dd5930ab197f4590 / Luau 0.751)
-const uintptr_t luavm_load_addr = resolve(0x200D0D0);
-const uintptr_t luad_call_addr  = resolve(0x24C6F70);
-const uintptr_t fdm_pointer     = resolve(0x8F64F10);
+namespace offsets {
+    inline const uintptr_t luavm_load = resolve(0x200D0D0);
+    inline const uintptr_t luad_call  = resolve(0x24C6F70);
+    inline const uintptr_t luad_throw = resolve(0x24C6E90);
 
-constexpr uintptr_t DM_REAL_DATAMODEL = 0x1F8;
-constexpr uintptr_t DM_SCRIPT_CONTEXT = 0x440;
-constexpr uintptr_t SC_ENCRYPTED_STATE = 0x438;
-
-#include "luau_0751.hpp"
-#include "whitelist.hpp"
-#include "bootstrap_src.hpp"
-
-void SetupIPC(lua_State* L);
-static lua_State* g_L = nullptr;
-
-static DWORD WINAPI BootstrapThread(LPVOID) {
-    // 1. Whitelist della pagina eseguibile (se fallisce, prosegue)
-    try {
-        DWORD pid = Whitelisting::FindProcess();
-        if (pid) {
-            Whitelisting::Initialize(pid);
-            uintptr_t page = Whitelisting::AllocateExecuteReadPage();
-            Whitelisting::WhitelistPage(page);
-        }
-    } catch (...) {
+    namespace Remote {
+        inline const uintptr_t FireServer     = resolve(0x3FE3BD0);
+        inline const uintptr_t FireClient     = resolve(0x3FE3D60);
+        inline const uintptr_t FireAllClients = resolve(0x3FE3F80);
+        inline const uintptr_t InvokeServer   = resolve(0x405B2D0);
+        inline const uintptr_t InvokeClient   = resolve(0x405B5C0);
     }
-
-    // 2. Attesa di ScriptContext -> lua_State
-    for (int i = 0; i < 600; ++i) {
-        Sleep(100);
-
-        uintptr_t fdm = *reinterpret_cast<uintptr_t*>(fdm_pointer);
-        if (!fdm) continue;
-
-        uintptr_t dm = *reinterpret_cast<uintptr_t*>(fdm + DM_REAL_DATAMODEL);
-        if (!dm) continue;
-
-        uintptr_t sc = *reinterpret_cast<uintptr_t*>(dm + DM_SCRIPT_CONTEXT);
-        if (!sc) continue;
-
-        uintptr_t enc = sc + SC_ENCRYPTED_STATE;
-        uint32_t key = static_cast<uint32_t>(enc);
-        uint32_t lo = key ^ *reinterpret_cast<uint32_t*>(enc);
-        uint32_t hi = key ^ *reinterpret_cast<uint32_t*>(enc + 4);
-        lua_State* L = reinterpret_cast<lua_State*>((static_cast<uint64_t>(hi) << 32) | lo);
-        if (!L) continue;
-
-        g_L = L;
-        SetupIPC(L);
-
-        using fn_load = void* (*)(lua_State*, const char*, size_t, const char*, void*);
-        using fn_call = void (*)(lua_State*, int, int);
-
-        auto load = reinterpret_cast<fn_load>(luavm_load_addr);
-        auto call = reinterpret_cast<fn_call>(luad_call_addr);
-
-        void* cl = load(L, kBootstrapLua, strlen(kBootstrapLua), "@bootstrap", nullptr);
-        if (cl) call(L, 0, 0);
-        break;
+    namespace Instance {
+        inline const uintptr_t New                       = resolve(0x20C2C70);
+        inline const uintptr_t FindFirstAncestorWhichIsA = resolve(0x5D5DE0);
+        inline const uintptr_t GetAttribute              = resolve(0x4DE6E90);
+        inline const uintptr_t SetAttribute              = resolve(0x1DFFDF0);
+        inline const uintptr_t FindFirstChild            = resolve(0x5D9490);
+        inline const uintptr_t FindFirstChildOfClass     = resolve(0x5D6000);
+        inline const uintptr_t GetChildren               = resolve(0x5D6FB0);
+        inline const uintptr_t Index                     = resolve(0x1FF9190);
     }
-    return 0;
-}
-
-BOOL APIENTRY DllMain(HMODULE h, DWORD r, LPVOID) {
-    if (r == DLL_PROCESS_ATTACH) {
-        DisableThreadLibraryCalls(h);
-        HANDLE t = CreateThread(nullptr, 0, BootstrapThread, nullptr, 0, nullptr);
-        if (t) CloseHandle(t);
+    namespace Signal {
+        inline const uintptr_t Disconnect        = resolve(0x1FD8060);
+        inline const uintptr_t FireTouchInterest = resolve(0x1597250);
     }
-    return TRUE;
+    namespace Raycast {
+        inline const uintptr_t ShapeCast        = resolve(0xA80D60);
+        inline const uintptr_t SphereCast       = resolve(0xA80E70);
+        inline const uintptr_t BlockCast        = resolve(0xA81F90);
+        inline const uintptr_t WorldRootRaycast = resolve(0xA80770);
+    }
+    namespace Property {
+        inline const uintptr_t GetProperty           = resolve(0x76DD20);
+        inline const uintptr_t GetPropertyData       = resolve(0x4FB3C80);
+        inline const uintptr_t GetPropertyDescriptor = resolve(0x1DEAD50);
+    }
+    namespace Task {
+        inline const uintptr_t Defer         = resolve(0x21ABD00);
+        inline const uintptr_t Spawn         = resolve(0x21AC1E0);
+        inline const uintptr_t Delay         = resolve(0x21AC6F0);
+        inline const uintptr_t Wait          = resolve(0x21AC9F0);
+        inline const uintptr_t Desynchronize = resolve(0x21AAFE0);
+        inline const uintptr_t Synchronize   = resolve(0x21AAAA0);
+        inline const uintptr_t Cancel        = resolve(0x21ACC80);
+    }
+    namespace TaskScheduler {
+        inline const uintptr_t Pointer   = resolve(0x9C22AF8);
+        inline const uintptr_t TargetFPS = resolve(0x9C22A00);
+    }
+    namespace VisualEngine {
+        inline const uintptr_t Pointer = resolve(0x87320E0);
+    }
+    namespace DataModel {
+        inline const uintptr_t FakeDatamodelPointer = resolve(0x86A8730);
+        inline constexpr uintptr_t real_datamodel   = 0x1F8;
+        inline constexpr uintptr_t scriptcontext    = 0x440;
+    }
+    namespace ScriptContext {
+        inline constexpr uintptr_t encrypted_state = 0x438;
+    }
+    namespace Reflection {
+        inline const uintptr_t HashLookup = resolve(0x3F25200);
+    }
+    namespace Capability {
+        inline const uintptr_t Identity        = resolve(0x24E3180);
+        inline const uintptr_t GetCapabilities = resolve(0x1DEC9E0);
+        inline constexpr uintptr_t CapabilityStruct = 0x28;
+        inline constexpr uintptr_t RequireBypass    = 0x130;
+    }
+    namespace Coroutine {
+        inline const uintptr_t Create      = resolve(0x2542A60);
+        inline const uintptr_t Running     = resolve(0x25432A0);
+        inline const uintptr_t Status      = resolve(0x2541700);
+        inline const uintptr_t Wrap        = resolve(0x2542FD0);
+        inline const uintptr_t Yield       = resolve(0x2543240);
+        inline const uintptr_t IsYieldable = resolve(0x2543310);
+        inline const uintptr_t Close       = resolve(0x2544730);
+    }
+    namespace Luau {
+        inline const uintptr_t luaC_init        = resolve(0x254D990);
+        inline const uintptr_t luaC_step        = resolve(0x1DA75D0);
+        inline const uintptr_t lua_checkstack   = resolve(0x24C0F40);
+        inline const uintptr_t pseudo2addr      = resolve(0x24C0D90);
+        inline const uintptr_t luaH_dummynode   = resolve(0x6C1B180);
+        inline const uintptr_t luaO_NilObject   = resolve(0x6C1B2C8);
+        inline const uintptr_t lua_error        = resolve(0x24C5090);
+        inline const uintptr_t luaD_Throw       = resolve(0x24C6E90);
+        inline const uintptr_t lua_pushfstring  = resolve(0x24C2300);
+        inline const uintptr_t luaL_loadsafe    = resolve(0x24E5000);
+        inline const uintptr_t LuaVMLoad        = resolve(0x200D0D0);
+        inline const uintptr_t luaL_argerror    = resolve(0x24CF6E0);
+        inline const uintptr_t luaH_clone       = resolve(0x24F56B0);
+        inline const uintptr_t lua_newstate     = resolve(0x4FB3C80);
+        inline const uintptr_t dumpgco          = resolve(0x2549B6F);
+        inline const uintptr_t ktable           = resolve(0x693CBD8);
+        inline const uintptr_t Print            = resolve(0x1DA75D0);
+        inline const uintptr_t luau_execute     = resolve(0x24F7DC0);
+        inline const uintptr_t luaL_error       = resolve(0x24D0700);
+        inline const uintptr_t luaL_getmetafield= resolve(0x24CF760);
+        inline const uintptr_t luaA_toobject    = resolve(0x24D0700);
+        inline const uintptr_t luaG_runerror    = resolve(0x24E3180);
+        inline const uintptr_t luaO_pushfstring = resolve(0x25694B0);
+        inline const uintptr_t tclone           = resolve(0x24F54B0);
+        inline const uintptr_t newpage          = resolve(0x251A260);
+        inline const uintptr_t OpcodeLookUpTable= resolve(0x77E8880);
+    }
+    namespace LuaB {
+        inline const uintptr_t Assert       = resolve(0x2516780);
+        inline const uintptr_t Error        = resolve(0x2511A90);
+        inline const uintptr_t Gcinfo       = resolve(0x2514760);
+        inline const uintptr_t Getfenv      = resolve(0x25135A0);
+        inline const uintptr_t Getmetatable = resolve(0x25129D0);
+        inline const uintptr_t Next         = resolve(0x2515CE0);
+        inline const uintptr_t Newproxy     = resolve(0x2517380);
+        inline const uintptr_t Print        = resolve(0x2511640);
+        inline const uintptr_t Rawequal     = resolve(0x2513890);
+        inline const uintptr_t Rawget       = resolve(0x25139A0);
+        inline const uintptr_t Rawset       = resolve(0x2513F20);
+        inline const uintptr_t Rawlen       = resolve(0x25146C0);
+        inline const uintptr_t Select       = resolve(0x2516830);
+        inline const uintptr_t Setfenv      = resolve(0x2513660);
+        inline const uintptr_t Setmetatable = resolve(0x2512B60);
+        inline const uintptr_t Tonumber     = resolve(0x2511700);
+        inline const uintptr_t Tostring     = resolve(0x2517320);
+        inline const uintptr_t Type         = resolve(0x2514780);
+        inline const uintptr_t Typeof       = resolve(0x2515230);
+    }
+    namespace Engine {
+        inline const uintptr_t GetGlobalState = resolve(0x2018B00);
+    }
 }
