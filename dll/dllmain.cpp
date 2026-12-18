@@ -58,7 +58,6 @@ static DWORD WINAPI BootstrapThread(LPVOID) {
 
         Log("[boot] dm and sc ok");
 
-        // decifratura lua_State
         uintptr_t enc = sc + 0x438;
         uint32_t key = static_cast<uint32_t>(enc);
         uint32_t lo = key ^ *reinterpret_cast<uint32_t*>(enc);
