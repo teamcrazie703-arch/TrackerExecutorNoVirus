@@ -4,6 +4,22 @@
 #include <string>
 #include <cstring>
 #include <Windows.h>
+#include <TlHelp32.h>
+
+inline std::vector<DWORD> FindAllRobloxPids() {
+    std::vector<DWORD> pids;
+    HANDLE snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+    if (snap == INVALID_HANDLE_VALUE) return pids;
+    PROCESSENTRY32W e{ sizeof(e) };
+    if (Process32FirstW(snap, &e)) {
+        do {
+            if (_wcsicmp(e.szExeFile, L"RobloxPlayerBeta.exe") == 0)
+                pids.push_back(e.th32ProcessID);
+        } while (Process32NextW(snap, &e));
+    }
+    CloseHandle(snap);
+    return pids;
+}
 
 struct TrackerUI {
     int tab = 0;
@@ -63,7 +79,6 @@ struct TrackerUI {
 
         ImGui::BeginChild("Main", ImVec2(0, 0), false);
 
-        // Barra comandi
         if (ImGui::Button(attached ? "Injected" : "Inject", ImVec2(120, 32))) {
             if (!attached) injectRequested = true;
         }
