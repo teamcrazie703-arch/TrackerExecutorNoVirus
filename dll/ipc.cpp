@@ -61,10 +61,13 @@ void SetupIPC(lua_State* L) {
     g_pipe = CreateNamedPipeW(g_pipeName.c_str(),
         PIPE_ACCESS_DUPLEX, PIPE_TYPE_BYTE | PIPE_READMODE_BYTE,
         PIPE_UNLIMITED_INSTANCES, 65536, 65536, 0, nullptr);
+
     InjectGlobalCFunction(L, "ipc", reinterpret_cast<void*>(LuaIPC));
     std::thread(PipeLoop).detach();
+
+    DWORD pid = GetCurrentProcessId();
     wchar_t tmp[MAX_PATH]; GetTempPathW(MAX_PATH, tmp);
-    std::wstring f = std::wstring(tmp) + L"tracker_pipe.txt";
+    std::wstring f = std::wstring(tmp) + L"tracker_pipe_" + std::to_wstring(pid) + L".txt";
     HANDLE h = CreateFileW(f.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, 0, nullptr);
     if (h != INVALID_HANDLE_VALUE) {
         DWORD wr; WriteFile(h, g_pipeName.c_str(), (DWORD)(g_pipeName.size() * sizeof(wchar_t)), &wr, nullptr);
