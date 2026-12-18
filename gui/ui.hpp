@@ -1,13 +1,18 @@
 #pragma once
 #include "imgui.h"
+#include <vector>
 #include <string>
 #include <cstring>
+#include <Windows.h>
 
 struct TrackerUI {
     int tab = 0;
     bool attached = false;
     bool injectRequested = false;
     bool executeRequested = false;
+    bool injectAllRequested = false;
+    bool executeAllRequested = false;
+
     char scriptBuf[8192] = {
         "-- Tracker / Workspace\n"
         "-- Demo file, read-only\n\n"
@@ -17,8 +22,10 @@ struct TrackerUI {
         "  mode = \"preview\"\n"
         "}\n"
     };
+
     std::string consoleLog;
     ImVec4 accent = ImVec4(0.56f, 0.44f, 0.93f, 1.0f);
+    std::vector<DWORD> pids;
 
     void ApplyTheme() {
         ImGuiStyle& s = ImGui::GetStyle();
@@ -37,6 +44,7 @@ struct TrackerUI {
         ImGui::SetNextWindowSize(ImVec2(980, 540), ImGuiCond_FirstUseEver);
         ImGui::Begin("Tracker Workspace", nullptr,
             ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoScrollbar);
+
         ImGui::TextColored(accent, "Tracker Workspace");
         ImGui::SameLine(ImGui::GetWindowWidth() - 70);
         ImGui::TextDisabled("● ● ●");
@@ -55,7 +63,7 @@ struct TrackerUI {
 
         ImGui::BeginChild("Main", ImVec2(0, 0), false);
 
-        // Barra Inject + Execute
+        // Barra comandi
         if (ImGui::Button(attached ? "Injected" : "Inject", ImVec2(120, 32))) {
             if (!attached) injectRequested = true;
         }
@@ -65,6 +73,15 @@ struct TrackerUI {
             else executeRequested = true;
         }
         ImGui::SameLine();
+        if (ImGui::Button("Refresh PIDs", ImVec2(120, 32))) {
+            pids = FindAllRobloxPids();
+            consoleLog += "[i] PIDs: " + std::to_string(pids.size()) + "\n";
+        }
+        ImGui::SameLine();
+        if (ImGui::Button("Inject All", ImVec2(120, 32))) injectAllRequested = true;
+        ImGui::SameLine();
+        if (ImGui::Button("Execute All", ImVec2(120, 32))) executeAllRequested = true;
+
         ImGui::TextDisabled(attached ? "DLL iniettata" : "Premi Inject per caricare la DLL");
         ImGui::Separator();
 
