@@ -4,11 +4,10 @@
 #include <thread>
 #include <cstring>
 #include "luau_0751.hpp"
+#include "offsets.hpp"
 
 extern int DispatchIPC(lua_State*, const std::string&, const std::string&, const std::string&);
 extern bool InjectGlobalCFunction(lua_State*, const char*, void*);
-extern const uintptr_t luavm_load_addr;
-extern const uintptr_t luad_call_addr;
 
 static std::wstring g_pipeName;
 static HANDLE g_pipe = INVALID_HANDLE_VALUE;
@@ -21,6 +20,7 @@ static std::wstring RandomPipeName() {
     for (int i = 0; i < 24; ++i) n += c[rng() % 36];
     return n;
 }
+
 static std::string ArgStr(lua_State* L, int idx) {
     auto* ci = reinterpret_cast<CallInfo*>(L->ci);
     auto* base = reinterpret_cast<TValue*>(ci->base);
@@ -29,10 +29,12 @@ static std::string ArgStr(lua_State* L, int idx) {
     auto* ts = reinterpret_cast<TString*>(v->value);
     return std::string(ts->data, ts->len);
 }
+
 static int LuaIPC(lua_State* L) {
     std::string op = ArgStr(L, 0), a1 = ArgStr(L, 1), a2 = ArgStr(L, 2);
     return DispatchIPC(L, op, a1, a2);
 }
+
 static void PipeLoop() {
     while (true) {
         if (ConnectNamedPipe(g_pipe, nullptr)) {
@@ -42,8 +44,8 @@ static void PipeLoop() {
                 if (strncmp(buf, "EXEC\n", 5) == 0 && g_state) {
                     using fn_load = void* (*)(lua_State*, const char*, size_t, const char*, void*);
                     using fn_call = void (*)(lua_State*, int, int);
-                    auto load = reinterpret_cast<fn_load>(luavm_load_addr);
-                    auto call = reinterpret_cast<fn_call>(luad_call_addr);
+                    auto load = reinterpret_cast<fn_load>(offsets::Luau::LuaVMLoad);
+                    auto call = reinterpret_cast<fn_call>(offsets::luad_call);
                     void* cl = load(g_state, buf + 5, rd - 5, "@user", nullptr);
                     if (cl) call(g_state, 0, 0);
                 }
@@ -52,6 +54,7 @@ static void PipeLoop() {
         }
     }
 }
+
 void SetupIPC(lua_State* L) {
     g_state = L;
     g_pipeName = RandomPipeName();
