@@ -150,4 +150,32 @@ int WINAPI WinMain(HINSTANCE hInst, HINSTANCE, LPSTR, int) {
         }
 
         if (gUI.injectAllRequested) {
-            gUI.inject
+            gUI.injectAllRequested = false;
+            auto pids = FindAllRobloxPids();
+            int ok = 0;
+            for (DWORD pid : pids) if (InjectDll(pid, GetTrackerDllPath())) ok++;
+            gUI.consoleLog += "[+] Iniettato in " + std::to_string(ok) + "/" + std::to_string(pids.size()) + " istanze\n";
+            gUI.attached = ok > 0;
+        }
+
+        if (gUI.executeAllRequested) {
+            gUI.executeAllRequested = false;
+            auto pids = FindAllRobloxPids();
+            int ok = 0;
+            for (DWORD pid : pids) if (SendScriptToPid(pid, gUI.scriptBuf)) ok++;
+            gUI.consoleLog += "[+] Script inviato a " + std::to_string(ok) + "/" + std::to_string(pids.size()) + " istanze\n";
+        }
+
+        ImGui::Render();
+        float col[4] = { 0.08f, 0.07f, 0.12f, 1.0f };
+        gCtx->OMSetRenderTargets(1, &gRTV, nullptr);
+        gCtx->ClearRenderTargetView(gRTV, col);
+        ImGui_ImplDX11_RenderDrawData(ImGui::GetDrawData());
+        gSwap->Present(1, 0);
+    }
+
+    ImGui_ImplDX11_Shutdown();
+    ImGui_ImplWin32_Shutdown();
+    ImGui::DestroyContext();
+    return 0;
+}
