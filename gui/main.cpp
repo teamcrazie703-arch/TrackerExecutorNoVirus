@@ -3,6 +3,7 @@
 #include <d3d11.h>
 #include <dxgi.h>
 #include <string>
+#include <vector>
 #include "imgui.h"
 #include "imgui_impl_win32.h"
 #include "imgui_impl_dx11.h"
@@ -14,18 +15,24 @@ static IDXGISwapChain* gSwap = nullptr;
 static ID3D11RenderTargetView* gRTV = nullptr;
 static TrackerUI gUI;
 
-static DWORD FindRobloxPid() {
+static std::vector<DWORD> FindAllRobloxPids() {
+    std::vector<DWORD> pids;
     HANDLE snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
-    if (snap == INVALID_HANDLE_VALUE) return 0;
+    if (snap == INVALID_HANDLE_VALUE) return pids;
     PROCESSENTRY32W e{ sizeof(e) };
-    DWORD pid = 0;
     if (Process32FirstW(snap, &e)) {
         do {
-            if (_wcsicmp(e.szExeFile, L"RobloxPlayerBeta.exe") == 0) { pid = e.th32ProcessID; break; }
+            if (_wcsicmp(e.szExeFile, L"RobloxPlayerBeta.exe") == 0)
+                pids.push_back(e.th32ProcessID);
         } while (Process32NextW(snap, &e));
     }
     CloseHandle(snap);
-    return pid;
+    return pids;
+}
+
+static DWORD FindRobloxPid() {
+    auto pids = FindAllRobloxPids();
+    return pids.empty() ? 0 : pids[0];
 }
 
 static std::wstring GetTrackerDllPath() {
@@ -54,9 +61,9 @@ static bool InjectDll(DWORD pid, const std::wstring& dllPath) {
     return true;
 }
 
-static HANDLE OpenTrackerPipe() {
+static HANDLE OpenPipeForPid(DWORD pid) {
     wchar_t tmp[MAX_PATH]; GetTempPathW(MAX_PATH, tmp);
-    std::wstring f = std::wstring(tmp) + L"tracker_pipe.txt";
+    std::wstring f = std::wstring(tmp) + L"tracker_pipe_" + std::to_wstring(pid) + L".txt";
     HANDLE h = CreateFileW(f.c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING, 0, nullptr);
     if (h == INVALID_HANDLE_VALUE) return INVALID_HANDLE_VALUE;
     wchar_t name[256]{}; DWORD rd = 0;
@@ -65,16 +72,14 @@ static HANDLE OpenTrackerPipe() {
     return CreateFileW(name, GENERIC_WRITE, 0, nullptr, OPEN_EXISTING, 0, nullptr);
 }
 
-static bool SendScriptToDLL(const std::string& src) {
-    HANDLE p = OpenTrackerPipe();
+static bool SendScriptToPid(DWORD pid, const std::string& src) {
+    HANDLE p = OpenPipeForPid(pid);
     if (p == INVALID_HANDLE_VALUE) return false;
     std::string msg = "EXEC\n" + src;
     DWORD wr = 0; WriteFile(p, msg.data(), (DWORD)msg.size(), &wr, nullptr);
     CloseHandle(p);
     return true;
 }
-
-extern IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandler(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam);
 
 LRESULT WINAPI WndProc(HWND h, UINT m, WPARAM w, LPARAM l) {
     if (ImGui_ImplWin32_WndProcHandler(h, m, w, l)) return true;
@@ -127,38 +132,22 @@ int WINAPI WinMain(HINSTANCE hInst, HINSTANCE, LPSTR, int) {
         if (gUI.injectRequested) {
             gUI.injectRequested = false;
             DWORD pid = FindRobloxPid();
-            if (!pid) {
-                gUI.consoleLog += "[-] RobloxPlayerBeta.exe non trovato\n";
-            } else {
-                std::wstring dllPath = GetTrackerDllPath();
-                if (InjectDll(pid, dllPath)) {
-                    gUI.attached = true;
-                    gUI.consoleLog += "[+] DLL iniettata nel PID " + std::to_string(pid) + "\n";
-                } else {
-                    gUI.consoleLog += "[-] Iniezione fallita\n";
-                }
-            }
+            if (!pid) gUI.consoleLog += "[-] RobloxPlayerBeta.exe non trovato\n";
+            else if (InjectDll(pid, GetTrackerDllPath())) {
+                gUI.attached = true;
+                gUI.consoleLog += "[+] DLL iniettata nel PID " + std::to_string(pid) + "\n";
+            } else gUI.consoleLog += "[-] Iniezione fallita\n";
         }
 
         if (gUI.executeRequested) {
             gUI.executeRequested = false;
-            if (SendScriptToDLL(gUI.scriptBuf)) {
+            DWORD pid = FindRobloxPid();
+            if (!pid) gUI.consoleLog += "[-] Roblox non trovato\n";
+            else if (SendScriptToPid(pid, gUI.scriptBuf))
                 gUI.consoleLog += "[+] Script inviato alla DLL\n";
-            } else {
-                gUI.consoleLog += "[-] Impossibile aprire il pipe\n";
-            }
+            else
+                gUI.consoleLog += "[-] Impossibile aprire il pipe (DLL pronta?)\n";
         }
 
-        ImGui::Render();
-        float col[4] = { 0.08f, 0.07f, 0.12f, 1.0f };
-        gCtx->OMSetRenderTargets(1, &gRTV, nullptr);
-        gCtx->ClearRenderTargetView(gRTV, col);
-        ImGui_ImplDX11_RenderDrawData(ImGui::GetDrawData());
-        gSwap->Present(1, 0);
-    }
-
-    ImGui_ImplDX11_Shutdown();
-    ImGui_ImplWin32_Shutdown();
-    ImGui::DestroyContext();
-    return 0;
-}
+        if (gUI.injectAllRequested) {
+            gUI.inject
