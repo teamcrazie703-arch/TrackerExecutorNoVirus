@@ -15,20 +15,7 @@ static IDXGISwapChain* gSwap = nullptr;
 static ID3D11RenderTargetView* gRTV = nullptr;
 static TrackerUI gUI;
 
-static std::vector<DWORD> FindAllRobloxPids() {
-    std::vector<DWORD> pids;
-    HANDLE snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
-    if (snap == INVALID_HANDLE_VALUE) return pids;
-    PROCESSENTRY32W e{ sizeof(e) };
-    if (Process32FirstW(snap, &e)) {
-        do {
-            if (_wcsicmp(e.szExeFile, L"RobloxPlayerBeta.exe") == 0)
-                pids.push_back(e.th32ProcessID);
-        } while (Process32NextW(snap, &e));
-    }
-    CloseHandle(snap);
-    return pids;
-}
+extern IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandler(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam);
 
 static DWORD FindRobloxPid() {
     auto pids = FindAllRobloxPids();
