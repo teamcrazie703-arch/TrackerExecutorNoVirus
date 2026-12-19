@@ -2,13 +2,9 @@ name: Build Windows
 
 on:
   push:
-    branches:
-      - main
-      - master
+    branches: [ main ]
   pull_request:
-    branches:
-      - main
-      - master
+    branches: [ main ]
   workflow_dispatch:
 
 jobs:
@@ -21,27 +17,39 @@ jobs:
         with:
           submodules: recursive
 
-      - name: Fetch ImGui
+      - name: Install Qt 6
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.7.0'
+          arch: 'win64_msvc2022_64'
+          cache: true
+
+      - name: Fetch Discord RPC
         shell: pwsh
         run: |
-          if (-not (Test-Path "third_party/imgui/imgui.cpp")) {
-            Remove-Item -Recurse -Force "third_party/imgui" -ErrorAction SilentlyContinue
-            New-Item -ItemType Directory -Force -Path "third_party" | Out-Null
-            git clone --depth 1 https://github.com/ocornut/imgui.git third_party/imgui
+          if (-not (Test-Path "third_party/discord_rpc/include/discord_rpc.h")) {
+            New-Item -ItemType Directory -Force -Path "third_party/discord_rpc" | Out-Null
+            Invoke-WebRequest -Uri "https://github.com/discord/discord-rpc/releases/download/v3.4.0/discord-rpc-win.zip" -OutFile "discord_rpc.zip"
+            Expand-Archive -Path "discord_rpc.zip" -DestinationPath "third_party/discord_rpc" -Force
           }
 
       - name: Configure CMake
-        run: cmake -B build -A x64
+        run: cmake -B build -A x64 -DCMAKE_PREFIX_PATH="$env:QT_ROOT_DIR"
 
       - name: Build Release
         run: cmake --build build --config Release
 
-      - name: Package ZIP
+      - name: Deploy Qt runtime
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path dist | Out-Null
           Copy-Item "build/Release/tracker_gui.exe" dist\
           Copy-Item "build/Release/tracker.dll" dist\
+          windeployqt --release --no-translations "dist\tracker_gui.exe"
+
+      - name: Package ZIP
+        shell: pwsh
+        run: |
           Compress-Archive -Path "dist\*" -DestinationPath "TrackerMethod-Windows.zip" -Force
 
       - name: Upload Artifact
