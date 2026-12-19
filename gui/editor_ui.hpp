@@ -321,4 +321,84 @@ private:
     menu.exec(QCursor::pos());
   }
   QWidget* buildHome() {
-    auto*
+    auto* w = new QWidget; auto* v = new QVBoxLayout(w); v->setContentsMargins(26, 22, 26, 22); v->setSpacing(14);
+    auto* top = new QHBoxLayout;
+    auto* logo = new QLabel; QPixmap px("logo.png");
+    if (!px.isNull()) logo->setPixmap(px.scaledToHeight(46, Qt::SmoothTransformation));
+    auto* h = new QLabel("Welcome to Astrix"); h->setObjectName("h1");
+    top->addWidget(logo); top->addSpacing(10); top->addWidget(h); top->addStretch();
+    auto* acct = tile("Account time", "6 days remaining"); acct->setAttribute(Qt::WA_TransparentForMouseEvents);
+    acct->setMaximumWidth(220); top->addWidget(acct);
+    v->addLayout(top);
+    auto* g = new QGridLayout; g->setSpacing(14);
+    auto* bNew = tile("New script", "Start with an empty file.");
+    connect(bNew, &QPushButton::clicked, this, &EditorArea::newScript);
+    auto* bSet = tile("Settings", "Customize Astrix.");
+    connect(bSet, &QPushButton::clicked, this, &EditorArea::openSettings);
+    g->addWidget(bNew, 0, 0); g->addWidget(bSet, 0, 1);
+    v->addLayout(g); v->addStretch();
+    return w;
+  }
+  QWidget* buildSettings() {
+    auto* w = new QWidget; auto* v = new QVBoxLayout(w); v->setContentsMargins(26, 22, 26, 22); v->setSpacing(16);
+    auto* h = new QLabel("Settings"); h->setObjectName("h1"); v->addWidget(h);
+
+    auto* gGeneral = new QGroupBox("General"); auto* gl = new QVBoxLayout(gGeneral);
+    opt(gl, "Auto Inject",             "general/autoInject", false);
+    opt(gl, "Auto Execute",            "general/autoExecute", false);
+    opt(gl, "Auto Attach",             "general/autoAttach", true);
+    opt(gl, "Save last script on exit","general/saveLast", true);
+    opt(gl, "Discord Rich Presence",   "general/discordRpc", true);
+    v->addWidget(gGeneral);
+
+    auto* gEditor = new QGroupBox("Editor"); auto* el = new QVBoxLayout(gEditor);
+    opt(el, "Word wrap", "editor/wordWrap", false, [this](bool on) { setWordWrapOnAllScripts(on); });
+    opt(el, "Auto indent", "editor/autoIndent", true);
+    opt(el, "Show minimap", "editor/minimap", false);
+    v->addWidget(gEditor);
+
+    auto* gAdv = new QGroupBox("Advanced"); auto* al = new QVBoxLayout(gAdv);
+    opt(al, "Anti-crash patch",           "advanced/antiCrash", true);
+    opt(al, "Debug console",              "advanced/debugConsole", false);
+    opt(al, "Clear console on execute",   "advanced/clearOnExecute", true);
+    opt(al, "Fast load mode",             "advanced/fastLoad", false);
+    v->addWidget(gAdv);
+
+    v->addStretch();
+    return w;
+  }
+};
+
+class Window : public QMainWindow {
+  Q_OBJECT
+public:
+  Window() {
+    setWindowFlag(Qt::FramelessWindowHint); setWindowTitle("Astrix");
+    auto* root = new Bg; setCentralWidget(root);
+    auto* v = new QVBoxLayout(root); v->setContentsMargins(0, 0, 0, 0); v->setSpacing(0);
+    v->addWidget(new Title(this));
+    auto* body = new QHBoxLayout; body->setContentsMargins(8, 8, 8, 8); body->setSpacing(8);
+    v->addLayout(body, 1);
+
+    auto* ex = new QFrame; ex->setObjectName("panel"); ex->setFixedWidth(230);
+    auto* ev = new QVBoxLayout(ex);
+    ev->addWidget(new QLabel("<b style='font-size:17px'>Explorer</b>"));
+    editor_ = new EditorArea;
+    connect(editor_, &EditorArea::scriptEdited, this, &Window::scriptEdited);
+    ev->addWidget(editor_->explorer(), 1);
+    body->addWidget(ex);
+    body->addWidget(editor_, 1);
+
+    auto* sb = new QHBoxLayout; sb->setContentsMargins(14, 4, 4, 4);
+    auto* st = new QLabel("Ready"); st->setObjectName("muted"); sb->addWidget(st); sb->addStretch();
+    sb->addWidget(new QLabel("Luau")); sb->addWidget(new QLabel("UTF-8")); sb->addWidget(new QLabel("Spaces: 4"));
+    sb->addWidget(new QSizeGrip(this));
+    v->addLayout(sb);
+  }
+signals:
+    void scriptEdited(bool editing);
+private:
+    EditorArea* editor_ = nullptr;
+};
+
+#include "editor_ui.moc"
