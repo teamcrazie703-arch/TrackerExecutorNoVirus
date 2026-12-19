@@ -396,5 +396,3 @@ signals:
 private:
     EditorArea* editor_ = nullptr;
 };
-
-#include "editor_ui.moc"
