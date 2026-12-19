@@ -4,6 +4,7 @@
 #include <string>
 #include "offsets.hpp"
 #include "luau_0751.hpp"
+#include "whitelist.hpp"
 #include "bootstrap_src.hpp"
 
 void SetupIPC(lua_State* L);
@@ -20,30 +21,20 @@ static void Log(const char* msg) {
     }
 }
 
-static void ApplySubintegrityPatches(uintptr_t moduleBase) {
-    const uintptr_t rvas[] = {
-        0xA5D5E6, 0xA5EA3E, 0xA6DF92, 0xA6FD82,
-        0xA723FC, 0xA77786, 0xA93627, 0xADF2FF,
-        0xAE4867, 0xAEDB06, 0xB1E043, 0xB813D5
-    };
-    for (uintptr_t rva : rvas) {
-        uintptr_t addr = moduleBase + rva;
-        DWORD oldProtect = 0;
-        if (VirtualProtect(reinterpret_cast<void*>(addr), 6, PAGE_EXECUTE_READWRITE, &oldProtect)) {
-            memset(reinterpret_cast<void*>(addr), 0x90, 6);
-            VirtualProtect(reinterpret_cast<void*>(addr), 6, oldProtect, &oldProtect);
-            FlushInstructionCache(GetCurrentProcess(), reinterpret_cast<void*>(addr), 6);
-        }
-    }
-}
-
 static DWORD WINAPI BootstrapThread(LPVOID) {
     Log("[boot] start");
 
-    uintptr_t moduleBase = reinterpret_cast<uintptr_t>(GetModuleHandleW(L"RobloxPlayerBeta.exe"));
-    if (!moduleBase) moduleBase = reinterpret_cast<uintptr_t>(GetModuleHandleW(L"RobloxPlayerBeta.dll"));
-    if (moduleBase) ApplySubintegrityPatches(moduleBase);
-    Log("[boot] subintegrity patched");
+    try {
+        DWORD pid = Whitelisting::FindProcess();
+        if (pid) {
+            Whitelisting::Initialize(pid);
+            uintptr_t page = Whitelisting::AllocateExecuteReadPage();
+            Whitelisting::WhitelistPage(page);
+            Log("[boot] whitelisted page");
+        }
+    } catch (...) {
+        Log("[boot] whitelist failed (kGlobalsRva non risolto?)");
+    }
 
     for (int i = 0; i < 600; ++i) {
         Sleep(100);
@@ -51,7 +42,7 @@ static DWORD WINAPI BootstrapThread(LPVOID) {
         uintptr_t fdm_ptr = *reinterpret_cast<uintptr_t*>(offsets::DataModel::FakeDatamodelPointer);
         if (!fdm_ptr) { if (i % 20 == 0) Log("[boot] fdm_ptr = 0"); continue; }
 
-        uintptr_t dm = *reinterpret_cast<uintptr_t*>(fdm_ptr + offsets::DataModel::real_datamodel);
+        uintptr_t dm = *reinterpret_cast<uintptr_t*>(fdm_ptr + offsets::DataModel::real_data_model);
         if (!dm) { if (i % 20 == 0) Log("[boot] dm = 0"); continue; }
 
         uintptr_t sc = *reinterpret_cast<uintptr_t*>(dm + offsets::DataModel::scriptcontext);
