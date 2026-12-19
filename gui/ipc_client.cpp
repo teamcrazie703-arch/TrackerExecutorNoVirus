@@ -1,5 +1,6 @@
 #include "ipc_client.hpp"
 #include <TlHelp32.h>
+#include <string>
 
 namespace ipc_client {
 
