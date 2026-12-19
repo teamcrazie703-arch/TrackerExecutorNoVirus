@@ -92,9 +92,7 @@ class Title : public QWidget {
 public:
   explicit Title(QWidget* w) : QWidget(w) {
     auto* l = new QHBoxLayout(this); l->setContentsMargins(14, 4, 4, 4); l->setSpacing(10);
-    auto* logo = new QLabel; QPixmap px("logo.png");
-    if (px.isNull()) logo->setText("<b style='font-size:17px'>A</b>");
-    else logo->setPixmap(px.scaledToHeight(26, Qt::SmoothTransformation));
+    auto* logo = new QLabel("<b style='font-size:17px'>A</b>");
     l->addWidget(logo);
     auto* mb = new QMenuBar;
     for (auto t : {"File", "Edit", "Selection", "View", "Go", "Run", "Terminal", "Help"}) mb->addMenu(t);
@@ -323,10 +321,8 @@ private:
   QWidget* buildHome() {
     auto* w = new QWidget; auto* v = new QVBoxLayout(w); v->setContentsMargins(26, 22, 26, 22); v->setSpacing(14);
     auto* top = new QHBoxLayout;
-    auto* logo = new QLabel; QPixmap px("logo.png");
-    if (!px.isNull()) logo->setPixmap(px.scaledToHeight(46, Qt::SmoothTransformation));
     auto* h = new QLabel("Welcome to Astrix"); h->setObjectName("h1");
-    top->addWidget(logo); top->addSpacing(10); top->addWidget(h); top->addStretch();
+    top->addWidget(h); top->addStretch();
     auto* acct = tile("Account time", "6 days remaining"); acct->setAttribute(Qt::WA_TransparentForMouseEvents);
     acct->setMaximumWidth(220); top->addWidget(acct);
     v->addLayout(top);
