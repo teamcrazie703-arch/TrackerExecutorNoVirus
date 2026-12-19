@@ -1,11 +1,13 @@
 #include "luau_0751.hpp"
 #include "tval_build.hpp"
 #include <cstring>
+
 static uint32_t SHash(const char* s, size_t len, uint32_t salt) {
     uint32_t h = salt ^ uint32_t(len);
     for (size_t i = 0; i < len; ++i) h = (h ^ uint8_t(s[i])) * 0x9E3779B1u;
     return h;
 }
+
 static Closure* AllocClosure(lua_State* L, void* fn) {
     auto* cl = reinterpret_cast<Closure*>(AllocMem(L, sizeof(Closure) + 16));
     memset(cl, 0, sizeof(Closure) + 16);
@@ -13,6 +15,7 @@ static Closure* AllocClosure(lua_State* L, void* fn) {
     cl->env = L->gt; cl->c.f = fn;
     return cl;
 }
+
 bool InjectGlobalCFunction(lua_State* L, const char* name, void* fn) {
     if (!L || !L->gt) return false;
     auto* gt = reinterpret_cast<LuaTable*>(L->gt);
