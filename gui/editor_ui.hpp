@@ -1,3 +1,3 @@
-#include "editor_ui.hpp"
-
-#include "editor_ui.moc"
+#pragma once
+#include <QtWidgets>
+#include "ipc_client.hpp"
