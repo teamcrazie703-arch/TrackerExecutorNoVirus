@@ -155,7 +155,7 @@ struct global_State {
     uint64_t ptrenckey[4];
     void* ecb;
     char ecb_new_member[8];
-    uint8_t ecbdata[0x??];
+    uint8_t ecbdata[0x200];
 };
 
 struct Udata {
