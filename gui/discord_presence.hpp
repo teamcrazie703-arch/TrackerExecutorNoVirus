@@ -1,8 +1,14 @@
 #pragma once
-#include "discord_rpc.h"
 #include <ctime>
 #include <string>
 #include <windows.h>
+
+#if __has_include("discord_rpc.h")
+#include "discord_rpc.h"
+#define HAS_DISCORD_RPC 1
+#else
+#define HAS_DISCORD_RPC 0
+#endif
 
 namespace discord_presence {
 
@@ -41,6 +47,7 @@ inline const char* StateText(State s) {
 }
 
 inline void Update() {
+#if HAS_DISCORD_RPC
     static const time_t start = std::time(nullptr);
     DiscordRichPresence p{};
     p.details = g_game.empty() ? "Astrix" : g_game.c_str();
@@ -51,9 +58,11 @@ inline void Update() {
     p.smallImageKey = "roblox";
     p.smallImageText = "Roblox";
     Discord_UpdatePresence(&p);
+#endif
 }
 
 inline void Init(const char* appId) {
+#if HAS_DISCORD_RPC
     DiscordEventHandlers h{};
     h.ready = [](const DiscordUser*) {};
     h.errored = [](int, const char*) {};
@@ -61,11 +70,21 @@ inline void Init(const char* appId) {
     g_game = GetRobloxTitle();
     g_state = State::Idle;
     Update();
+#endif
 }
 
 inline void SetState(State s) { g_state = s; g_game = GetRobloxTitle(); Update(); }
 inline void SetWriting(bool w) { if (w) g_state = State::Writing; else if (g_state == State::Writing) g_state = State::Idle; Update(); }
-inline void Tick() { Discord_RunCallbacks(); }
-inline void Shutdown() { Discord_ClearPresence(); Discord_Shutdown(); }
+inline void Tick() {
+#if HAS_DISCORD_RPC
+    Discord_RunCallbacks();
+#endif
+}
+inline void Shutdown() {
+#if HAS_DISCORD_RPC
+    Discord_ClearPresence();
+    Discord_Shutdown();
+#endif
+}
 
 }
