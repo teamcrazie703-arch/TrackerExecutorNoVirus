@@ -3,7 +3,6 @@ project(TrackerMethod CXX)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-# MOC/AUTOMOC per Qt
 set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTORCC ON)
 set(CMAKE_AUTOUIC ON)
@@ -36,12 +35,3 @@ add_executable(tracker_gui WIN32
 )
 target_include_directories(tracker_gui PRIVATE gui)
 target_link_libraries(tracker_gui PRIVATE Qt6::Widgets Qt6::Gui)
-
-# Discord RPC (opzionale: linka solo se la libreria esiste)
-set(DISCORD_RPC_DIR "${CMAKE_SOURCE_DIR}/third_party/discord_rpc")
-if(EXISTS "${DISCORD_RPC_DIR}/include/discord_rpc.h")
-    target_include_directories(tracker_gui PRIVATE "${DISCORD_RPC_DIR}/include")
-    if(EXISTS "${DISCORD_RPC_DIR}/lib/discord_rpc.lib")
-        target_link_libraries(tracker_gui PRIVATE "${DISCORD_RPC_DIR}/lib/discord_rpc.lib")
-    endif()
-endif()
