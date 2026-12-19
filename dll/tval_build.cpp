@@ -16,28 +16,10 @@ TValue MakeString(lua_State* L, const char* s, size_t len) {
     ts->tt = 5; ts->len = (unsigned)len;
     if (len > 0) memcpy(ts->data, s, len);
     ts->data[len] = 0;
-    TValue v{};
-    v.value = reinterpret_cast<uint64_t>(ts);
-    v.tt = 2;
+    TValue v{}; v.value = reinterpret_cast<uint64_t>(ts); v.tt = 2;
     return v;
 }
 
-TValue MakeNumber(double d) {
-    TValue v{};
-    memcpy(&v.value, &d, 8);
-    v.tt = 3;
-    return v;
-}
-
-TValue MakeBool(bool b) {
-    TValue v{};
-    v.value = b ? 1ULL : 0ULL;
-    v.tt = 1;
-    return v;
-}
-
-TValue MakeNil() {
-    TValue v{};
-    v.tt = 0;
-    return v;
-}
+TValue MakeNumber(double d) { TValue v{}; memcpy(&v.value, &d, 8); v.tt = 3; return v; }
+TValue MakeBool(bool b) { TValue v{}; v.value = b ? 1ULL : 0ULL; v.tt = 1; return v; }
+TValue MakeNil() { TValue v{}; v.tt = 0; return v; }
