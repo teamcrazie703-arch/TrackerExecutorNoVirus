@@ -9,7 +9,6 @@ set(CMAKE_AUTOUIC ON)
 
 add_compile_definitions(WIN32_LEAN_AND_MEAN NOMINMAX _CRT_SECURE_NO_WARNINGS)
 
-# --- DLL ---
 add_library(tracker_dll SHARED
     dll/dllmain.cpp
     dll/tval_build.cpp
@@ -24,12 +23,11 @@ target_include_directories(tracker_dll PRIVATE dll)
 target_link_libraries(tracker_dll PRIVATE winhttp ws2_32)
 set_target_properties(tracker_dll PROPERTIES PREFIX "" OUTPUT_NAME "tracker")
 
-# --- Qt 6 GUI ---
 find_package(Qt6 REQUIRED COMPONENTS Widgets Gui)
 
 add_executable(tracker_gui WIN32
     gui/main.cpp
-    gui/editor_ui.hpp
+    gui/editor_ui.cpp
     gui/ipc_client.hpp
     gui/ipc_client.cpp
 )
