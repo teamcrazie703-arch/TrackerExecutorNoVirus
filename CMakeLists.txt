@@ -5,7 +5,6 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_AUTOMOC ON)
 add_compile_definitions(WIN32_LEAN_AND_MEAN NOMINMAX _CRT_SECURE_NO_WARNINGS)
 
-# DLL
 add_library(tracker_dll SHARED
     dll/dllmain.cpp
     dll/tval_build.cpp
@@ -20,9 +19,7 @@ target_include_directories(tracker_dll PRIVATE dll)
 target_link_libraries(tracker_dll PRIVATE winhttp ws2_32)
 set_target_properties(tracker_dll PROPERTIES PREFIX "" OUTPUT_NAME "tracker")
 
-# Qt 6 GUI
 find_package(Qt6 REQUIRED COMPONENTS Widgets Gui)
-set(DISCORD_RPC_DIR "${CMAKE_SOURCE_DIR}/third_party/discord_rpc")
 
 add_executable(tracker_gui WIN32
     gui/main.cpp
@@ -30,12 +27,13 @@ add_executable(tracker_gui WIN32
     gui/ipc_client.hpp
     gui/ipc_client.cpp
 )
-target_include_directories(tracker_gui PRIVATE
-    gui
-    ${DISCORD_RPC_DIR}/include
-)
-target_link_libraries(tracker_gui PRIVATE
-    Qt6::Widgets
-    Qt6::Gui
-    ${DISCORD_RPC_DIR}/lib/discord_rpc.lib
-)
+target_include_directories(tracker_gui PRIVATE gui)
+target_link_libraries(tracker_gui PRIVATE Qt6::Widgets Qt6::Gui)
+
+set(DISCORD_RPC_DIR "${CMAKE_SOURCE_DIR}/third_party/discord_rpc")
+if(EXISTS "${DISCORD_RPC_DIR}/include/discord_rpc.h")
+    target_include_directories(tracker_gui PRIVATE "${DISCORD_RPC_DIR}/include")
+    if(EXISTS "${DISCORD_RPC_DIR}/lib/discord_rpc.lib")
+        target_link_libraries(tracker_gui PRIVATE "${DISCORD_RPC_DIR}/lib/discord_rpc.lib")
+    endif()
+endif()
