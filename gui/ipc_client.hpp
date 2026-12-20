@@ -8,4 +8,5 @@ namespace ipc_client {
     bool InjectDll(DWORD pid, const std::wstring& dllPath);
     bool SendScript(DWORD pid, const std::string& script);
     std::wstring GetTrackerDllPath();
+    bool IsInjected(DWORD pid);
 }
