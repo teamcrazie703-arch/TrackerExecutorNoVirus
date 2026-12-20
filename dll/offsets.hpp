@@ -60,10 +60,10 @@ namespace offsets {
         inline const uintptr_t FindFirstChild        = resolve(0x5D9430);
         inline const uintptr_t FindFirstChildOfClass = resolve(0x5D5FA0);
         inline const uintptr_t GetChildren           = resolve(0x5D6F50);
-        inline constexpr uintptr_t Name          = 0x68;
-        inline constexpr uintptr_t Parent        = 0x60;
-        inline constexpr uintptr_t ChildrenStart = 0x70;
-        inline constexpr uintptr_t ChildrenEnd   = 0x8;
+        inline constexpr uintptr_t Name            = 0x68;
+        inline constexpr uintptr_t Parent          = 0x60;
+        inline constexpr uintptr_t ChildrenStart   = 0x70;
+        inline constexpr uintptr_t ChildrenEnd     = 0x8;
         inline constexpr uintptr_t ClassDescriptor = 0x18;
     }
 
