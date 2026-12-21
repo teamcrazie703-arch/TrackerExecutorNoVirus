@@ -3,12 +3,17 @@
 #include <QWidget>
 #include <QHBoxLayout>
 #include <QVBoxLayout>
-#include <QListWidget>
+#include <QGridLayout>
 #include <QPlainTextEdit>
 #include <QPushButton>
 #include <QLabel>
 #include <QStackedWidget>
-#include <QTimer>
+#include <QLineEdit>
+#include <QTabBar>
+#include <QFrame>
+#include <QTreeWidget>
+#include <QStatusBar>
+#include <QMenuBar>
 #include <functional>
 #include <QString>
 
@@ -32,52 +37,87 @@ namespace hooks {
 
 inline const char* kQss = R"(
 QMainWindow, QWidget {
-    background-color: #140f1c;
-    color: #e0dce8;
+    background-color: #0e0a16;
+    color: #e8e4f0;
     font-family: 'Segoe UI', sans-serif;
     font-size: 13px;
 }
-QListWidget {
-    background-color: #1a1524;
+QMenuBar {
+    background-color: #120c1c;
+    color: #c8c0d8;
+    border-bottom: 1px solid #2a2038;
+    padding: 4px;
+}
+QMenuBar::item:selected { background-color: #2a2038; }
+QTreeWidget {
+    background-color: #14101e;
     border: none;
     outline: none;
-    padding: 8px;
 }
-QListWidget::item {
-    padding: 10px 12px;
-    border-radius: 6px;
-    margin: 2px 0;
+QTreeWidget::item {
+    padding: 6px 8px;
+    border-radius: 4px;
 }
-QListWidget::item:selected {
-    background-color: #8f70ed;
+QTreeWidget::item:selected {
+    background-color: #6b4fcf;
     color: white;
+}
+QLineEdit {
+    background-color: #1a1526;
+    border: 1px solid #2e2640;
+    border-radius: 6px;
+    padding: 8px 12px;
+    color: #d0c8e0;
 }
 QPlainTextEdit {
-    background-color: #0f0d16;
-    border: 1px solid #2a2438;
+    background-color: #0c0814;
+    border: 1px solid #2a2038;
     border-radius: 8px;
-    padding: 10px;
-    font-family: 'Consolas', 'Courier New', monospace;
+    padding: 12px;
+    font-family: 'Consolas', 'Cascadia Code', monospace;
     font-size: 13px;
-    color: #d4d0e0;
+    color: #d8d0e8;
 }
 QPushButton {
-    background-color: #8f70ed;
-    color: white;
-    border: none;
-    border-radius: 6px;
+    background-color: #2a2240;
+    color: #e0d8f0;
+    border: 1px solid #3a3250;
+    border-radius: 8px;
     padding: 8px 16px;
     font-weight: 600;
 }
-QPushButton:hover {
-    background-color: #a48af0;
+QPushButton:hover { background-color: #3a2e58; }
+QPushButton#primary {
+    background-color: #7c5cfc;
+    border: none;
+    color: white;
 }
+QPushButton#primary:hover { background-color: #9174ff; }
 QPushButton:disabled {
-    background-color: #4a4458;
-    color: #9a96a8;
+    background-color: #2a2438;
+    color: #6a6280;
 }
-QLabel {
-    color: #a09cac;
+QLabel { color: #b0a8c0; }
+QFrame#card {
+    background-color: #1a1428;
+    border: 1px solid #2e2640;
+    border-radius: 12px;
+}
+QTabBar::tab {
+    background: transparent;
+    color: #9088a8;
+    padding: 10px 18px;
+    margin-right: 4px;
+    border-bottom: 2px solid transparent;
+}
+QTabBar::tab:selected {
+    color: #c4b0ff;
+    border-bottom: 2px solid #7c5cfc;
+}
+QStatusBar {
+    background-color: #120c1c;
+    color: #7a7288;
+    border-top: 1px solid #2a2038;
 }
 )";
 
@@ -85,8 +125,19 @@ class Window : public QMainWindow {
     Q_OBJECT
 public:
     Window(QWidget* parent = nullptr) : QMainWindow(parent) {
-        setWindowTitle("Tracker Workspace");
-        resize(1060, 650);
+        setWindowTitle("Astrix");
+        resize(1200, 720);
+        setStyleSheet(kQss);
+
+        auto* mb = menuBar();
+        mb->addMenu("File");
+        mb->addMenu("Edit");
+        mb->addMenu("Select");
+        mb->addMenu("View");
+        mb->addMenu("Go");
+        mb->addMenu("Run");
+        mb->addMenu("Terminal");
+        mb->addMenu("Help");
 
         auto* central = new QWidget(this);
         setCentralWidget(central);
@@ -96,98 +147,164 @@ public:
 
         // Sidebar
         auto* sidebar = new QWidget;
-        sidebar->setFixedWidth(200);
-        sidebar->setStyleSheet("background-color: #1a1524;");
+        sidebar->setFixedWidth(260);
+        sidebar->setStyleSheet("background-color: #120c1c;");
         auto* sideLay = new QVBoxLayout(sidebar);
-        sideLay->setContentsMargins(12, 16, 12, 16);
+        sideLay->setContentsMargins(12, 12, 12, 12);
+        sideLay->setSpacing(10);
 
-        auto* sideTitle = new QLabel("WORKSPACE");
-        sideTitle->setStyleSheet("color: #7a7488; font-size: 11px; font-weight: 600; letter-spacing: 1px;");
-        sideLay->addWidget(sideTitle);
+        auto* exploreTitle = new QLabel("Explore");
+        exploreTitle->setStyleSheet("font-size: 15px; font-weight: 700; color: #e8e0f8;");
+        sideLay->addWidget(exploreTitle);
 
-        tabs = new QListWidget;
-        tabs->addItem("<>  Editor");
-        tabs->addItem(">  Console");
-        tabs->addItem("~  Theme");
-        tabs->setCurrentRow(0);
-        tabs->setFixedHeight(140);
-        sideLay->addWidget(tabs);
-        sideLay->addStretch();
+        auto* search = new QLineEdit;
+        search->setPlaceholderText("Search files...");
+        sideLay->addWidget(search);
 
-        auto* localLbl = new QLabel("Local project");
-        localLbl->setStyleSheet("color: #5a5468; font-size: 11px;");
-        sideLay->addWidget(localLbl);
+        tree = new QTreeWidget;
+        tree->setHeaderHidden(true);
+        tree->setIndentation(12);
+        new QTreeWidgetItem(tree, QStringList() << "Library");
+        new QTreeWidgetItem(tree, QStringList() << "Scripts");
+        new QTreeWidgetItem(tree, QStringList() << "Workspace");
+        new QTreeWidgetItem(tree, QStringList() << "Auto Execution");
+        tree->expandAll();
+        sideLay->addWidget(tree, 1);
 
         root->addWidget(sidebar);
 
         // Main
         auto* main = new QWidget;
         auto* mainLay = new QVBoxLayout(main);
-        mainLay->setContentsMargins(16, 16, 16, 16);
-        mainLay->setSpacing(12);
+        mainLay->setContentsMargins(0, 0, 0, 0);
+        mainLay->setSpacing(0);
 
-        // Buttons
-        auto* btnRow = new QHBoxLayout;
-        btnInject = new QPushButton("Inject");
+        tabBar = new QTabBar;
+        tabBar->addTab("Home");
+        tabBar->addTab("Script #1");
+        tabBar->addTab("Script #2");
+        tabBar->setCurrentIndex(0);
+        mainLay->addWidget(tabBar);
+
+        auto* toolRow = new QHBoxLayout;
+        toolRow->setContentsMargins(16, 10, 16, 10);
+        toolRow->setSpacing(8);
+
         btnExecute = new QPushButton("Execute");
-        auto* btnRefresh = new QPushButton("Refresh PIDs");
-        auto* btnInjectAll = new QPushButton("Inject All");
-        auto* btnExecuteAll = new QPushButton("Execute All");
+        btnClear   = new QPushButton("Clear");
+        btnOpen    = new QPushButton("Open");
+        btnSave    = new QPushButton("Save");
+        btnCopy    = new QPushButton("Copy");
+        btnSnippet = new QPushButton("Snippet");
+        btnClient  = new QPushButton("Client");
+        btnStart   = new QPushButton("▶  Start");
+        btnStart->setObjectName("primary");
+        btnStart->setMinimumWidth(110);
 
-        btnRow->addWidget(btnInject);
-        btnRow->addWidget(btnExecute);
-        btnRow->addWidget(btnRefresh);
-        btnRow->addWidget(btnInjectAll);
-        btnRow->addWidget(btnExecuteAll);
-        btnRow->addStretch();
-        mainLay->addLayout(btnRow);
+        toolRow->addWidget(btnExecute);
+        toolRow->addWidget(btnClear);
+        toolRow->addWidget(btnOpen);
+        toolRow->addWidget(btnSave);
+        toolRow->addWidget(btnCopy);
+        toolRow->addWidget(btnSnippet);
+        toolRow->addWidget(btnClient);
+        toolRow->addStretch();
+        toolRow->addWidget(btnStart);
+        mainLay->addLayout(toolRow);
 
-        lblStatus = new QLabel("Premi Inject per caricare la DLL");
-        mainLay->addWidget(lblStatus);
-
-        // Stack
         stack = new QStackedWidget;
 
+        // Home
+        auto* home = new QWidget;
+        auto* homeLay = new QVBoxLayout(home);
+        homeLay->setContentsMargins(24, 16, 24, 24);
+        homeLay->setSpacing(20);
+
+        auto* welcomeRow = new QHBoxLayout;
+        auto* welcome = new QLabel("Welcome to Astrix");
+        welcome->setStyleSheet("font-size: 26px; font-weight: 700; color: #f0eaf8;");
+        auto* timeBox = new QLabel("ACCOUNT TIME\n6 days remaining");
+        timeBox->setAlignment(Qt::AlignCenter);
+        timeBox->setStyleSheet(
+            "background-color: #1a1428; border: 1px solid #2e2640; border-radius: 10px;"
+            "padding: 10px 18px; color: #b0a8c8; font-size: 12px;");
+        welcomeRow->addWidget(welcome);
+        welcomeRow->addStretch();
+        welcomeRow->addWidget(timeBox);
+        homeLay->addLayout(welcomeRow);
+
+        auto* cards = new QGridLayout;
+        cards->setSpacing(14);
+
+        auto makeCard = [](const QString& title, const QString& sub) {
+            auto* f = new QFrame;
+            f->setObjectName("card");
+            f->setMinimumHeight(90);
+            auto* l = new QVBoxLayout(f);
+            l->setContentsMargins(18, 16, 18, 16);
+            auto* t = new QLabel(title);
+            t->setStyleSheet("font-size: 15px; font-weight: 700; color: #e8e0f8;");
+            auto* s = new QLabel(sub);
+            s->setStyleSheet("color: #9088a8; font-size: 12px;");
+            l->addWidget(t);
+            l->addWidget(s);
+            l->addStretch();
+            return f;
+        };
+
+        cards->addWidget(makeCard("New Script", "Start with an empty file."), 0, 0);
+        cards->addWidget(makeCard("Script Hub", "Browse community scripts."), 0, 1);
+        cards->addWidget(makeCard("Start", "Open the client."), 1, 0);
+        cards->addWidget(makeCard("Settings", "Customize Astrix."), 1, 1);
+        homeLay->addLayout(cards);
+        homeLay->addStretch();
+        stack->addWidget(home);
+
+        // Editor
+        auto* editorPage = new QWidget;
+        auto* edLay = new QVBoxLayout(editorPage);
+        edLay->setContentsMargins(16, 8, 16, 16);
+
+        lblStatus = new QLabel("Ready — press Start to inject");
+        lblStatus->setStyleSheet("color: #8a82a0; padding: 4px 0;");
+        edLay->addWidget(lblStatus);
+
         editor = new QPlainTextEdit;
-        editor->setPlainText(
-            "-- Tracker / Workspace\n"
-            "-- Demo file, read-only\n\n"
-            "local project = {\n"
-            "  name = \"Tracker UI\",\n"
-            "  theme = \"Night\",\n"
-            "  mode = \"preview\"\n"
-            "}\n"
-        );
-        stack->addWidget(editor);
+        editor->setPlainText("-- Astrix Workspace\n\nprint(\"Hello from Astrix\")\n");
+        edLay->addWidget(editor, 1);
 
         console = new QPlainTextEdit;
         console->setReadOnly(true);
-        stack->addWidget(console);
+        console->setMaximumHeight(140);
+        console->setPlaceholderText("Output...");
+        edLay->addWidget(console);
 
-        auto* themePage = new QLabel("Theme panel (placeholder)");
-        themePage->setAlignment(Qt::AlignCenter);
-        stack->addWidget(themePage);
-
+        stack->addWidget(editorPage);
         mainLay->addWidget(stack, 1);
         root->addWidget(main, 1);
 
-        // Tab switch
-        connect(tabs, &QListWidget::currentRowChanged, stack, &QStackedWidget::setCurrentIndex);
+        statusBar()->showMessage("Ready");
+        statusBar()->addPermanentWidget(new QLabel("Luau  |  UTF-8  |  Spaces: 4"));
 
-        // State
         attached = false;
+
+        connect(tabBar, &QTabBar::currentChanged, this, [this](int idx) {
+            stack->setCurrentIndex(idx == 0 ? 0 : 1);
+        });
 
         hooks::injectResultCb = [this](bool ok, const QString& msg) {
             log(ok ? "[+] " + msg : "[!] " + msg);
             if (ok) {
-                btnInject->setText("Injected");
-                btnInject->setEnabled(false);
-                lblStatus->setText("DLL iniettata");
+                btnStart->setText("Attached");
+                btnStart->setEnabled(false);
+                lblStatus->setText("DLL injected");
+                statusBar()->showMessage("Attached");
                 attached = true;
             } else {
-                btnInject->setText("Inject");
-                btnInject->setEnabled(true);
+                btnStart->setText("▶  Start");
+                btnStart->setEnabled(true);
                 lblStatus->setText(msg);
+                statusBar()->showMessage(msg);
                 attached = false;
             }
         };
@@ -196,24 +313,28 @@ public:
             log(ok ? "[>] " + msg : "[!] " + msg);
         };
 
-        connect(btnInject, &QPushButton::clicked, this, [this]() {
-            btnInject->setText("Injecting…");
-            btnInject->setEnabled(false);
-            lblStatus->setText("Cerco Roblox…");
+        connect(btnStart, &QPushButton::clicked, this, [this]() {
+            btnStart->setText("Attaching…");
+            btnStart->setEnabled(false);
+            lblStatus->setText("Looking for Roblox…");
             hooks::onInject();
         });
 
         connect(btnExecute, &QPushButton::clicked, this, [this]() {
             if (!attached) {
-                log("[!] Devi prima iniettare con successo");
+                log("[!] Inject first (press Start)");
                 return;
             }
             QString code = editor->toPlainText();
             if (code.trimmed().isEmpty()) {
-                log("[!] Script vuoto");
+                log("[!] Empty script");
                 return;
             }
             hooks::onExecute(code);
+        });
+
+        connect(btnClear, &QPushButton::clicked, this, [this]() {
+            editor->clear();
         });
     }
 
@@ -222,12 +343,19 @@ private:
         console->appendPlainText(msg);
     }
 
-    QListWidget* tabs = nullptr;
+    QTreeWidget* tree = nullptr;
+    QTabBar* tabBar = nullptr;
     QStackedWidget* stack = nullptr;
     QPlainTextEdit* editor = nullptr;
     QPlainTextEdit* console = nullptr;
-    QPushButton* btnInject = nullptr;
     QPushButton* btnExecute = nullptr;
+    QPushButton* btnClear = nullptr;
+    QPushButton* btnOpen = nullptr;
+    QPushButton* btnSave = nullptr;
+    QPushButton* btnCopy = nullptr;
+    QPushButton* btnSnippet = nullptr;
+    QPushButton* btnClient = nullptr;
+    QPushButton* btnStart = nullptr;
     QLabel* lblStatus = nullptr;
     bool attached = false;
 };
