@@ -7,17 +7,22 @@
 namespace offsets {
 
     namespace DataModel {
-        inline const uintptr_t FakeDatamodelPointer = resolve(0x86A8730);
-        inline constexpr uintptr_t real_data_model = 0x8;
+        inline const uintptr_t FakeDatamodelPointer = resolve(0x940D350);
+        inline constexpr uintptr_t real_data_model = 0x1F8;
         inline constexpr uintptr_t workspace       = 0x168;
         inline constexpr uintptr_t scriptcontext   = 0x450;
         inline constexpr uintptr_t game_id         = 0x1A0;
         inline constexpr uintptr_t place_id        = 0x1A8;
+        inline constexpr uintptr_t game_loaded     = 0x5E8;
+        inline constexpr uintptr_t creator_id      = 0x198;
+        inline constexpr uintptr_t place_version   = 0x1C4;
     }
 
     namespace ScriptContext {
-        inline const uintptr_t Resume = resolve(0x20EA0B0);
         inline constexpr uintptr_t EncryptedState = 0x438;
+        inline constexpr uintptr_t RequireBypass  = 0xB58;
+        inline constexpr uintptr_t CoreState      = 0x758;
+        inline const uintptr_t Resume = resolve(0x20EA0B0);
     }
 
     namespace Luau {
@@ -45,8 +50,8 @@ namespace offsets {
     }
 
     namespace TaskScheduler {
+        inline const uintptr_t TargetFPS = resolve(0x86DBE98);
         inline const uintptr_t Pointer   = resolve(0x939D9E8);
-        inline const uintptr_t TargetFPS = resolve(0x939D8F0);
     }
 
     namespace VisualEngine {
@@ -64,7 +69,10 @@ namespace offsets {
         inline constexpr uintptr_t Parent          = 0x60;
         inline constexpr uintptr_t ChildrenStart   = 0x70;
         inline constexpr uintptr_t ChildrenEnd     = 0x8;
+        inline constexpr uintptr_t ChildStride     = 0x10;
         inline constexpr uintptr_t ClassDescriptor = 0x18;
+        inline constexpr uintptr_t ClassName       = 0x8;
+        inline constexpr uintptr_t ThisPtr         = 0x8;
     }
 
     namespace Connection {
@@ -88,5 +96,35 @@ namespace offsets {
         inline const uintptr_t Delay  = resolve(0x21AC890);
         inline const uintptr_t Wait   = resolve(0x21ACB90);
         inline const uintptr_t Cancel = resolve(0x21ACE20);
+    }
+
+    namespace LocalScript {
+        inline constexpr uintptr_t Bytecode = 0x178;
+    }
+
+    namespace ModuleScript {
+        inline constexpr uintptr_t Bytecode     = 0x120;
+        inline constexpr uintptr_t IsCoreScript = 0x130;
+        inline constexpr uintptr_t ModuleState  = 0x138;
+    }
+
+    namespace Humanoid {
+        inline constexpr uintptr_t Health    = 0x184;
+        inline constexpr uintptr_t MaxHealth = 0x1A0;
+        inline constexpr uintptr_t WalkSpeed = 0x1C8;
+        inline constexpr uintptr_t JumpPower = 0x19C;
+        inline constexpr uintptr_t HipHeight = 0x188;
+    }
+
+    namespace Workspace {
+        inline constexpr uintptr_t Camera  = 0x4D0;
+        inline constexpr uintptr_t Terrain = 0x4E0;
+        inline constexpr uintptr_t Gravity = 0xA28;
+    }
+
+    namespace Camera {
+        inline constexpr uintptr_t CFrame      = 0xC0;
+        inline constexpr uintptr_t Focus       = 0xF0;
+        inline constexpr uintptr_t FieldOfView = 0x128;
     }
 }
