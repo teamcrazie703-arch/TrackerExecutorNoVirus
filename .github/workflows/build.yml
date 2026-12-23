@@ -59,3 +59,15 @@ jobs:
         with:
           name: TrackerMethod-Windows
           path: TrackerMethod-Windows.zip
+
+      # ===== QUESTA PARTE È NUOVA =====
+      - name: Upload to GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: TrackerMethod-Windows.zip
+          tag_name: v1.0
+          name: TrackerMethod v1.0
+          draft: false
+          prerelease: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
