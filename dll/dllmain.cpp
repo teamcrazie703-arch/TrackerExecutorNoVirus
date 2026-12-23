@@ -1,7 +1,6 @@
 #include <Windows.h>
 #include <cstdint>
 #include <cstring>
-#include <string>
 #include "offsets.hpp"
 #include "luau_0751.hpp"
 #include "whitelist.hpp"
@@ -9,34 +8,46 @@
 
 void SetupIPC(lua_State* L);
 static lua_State* g_L = nullptr;
-static wchar_t g_log[MAX_PATH]{};
 
-static void InitLog(HMODULE mod) {
-    if (GetModuleFileNameW(mod, g_log, MAX_PATH)) {
-        wchar_t* s = wcsrchr(g_log, L'\\');
-        if (s) {
-            wcscpy_s(s + 1, MAX_PATH - (s - g_log + 1), L"tracker_debug.txt");
-            return;
+static void WriteLogEverywhere(const char* line) {
+    OutputDebugStringA(line);
+    OutputDebugStringA("\r\n");
+
+    const wchar_t* paths[] = {
+        L"C:\\Users\\ReMarkt\\Desktop\\tracker_debug.txt",
+        L"C:\\Users\\ReMarkt\\AppData\\Local\\Temp\\tracker_debug.txt",
+        nullptr
+    };
+
+    // path accanto alla DLL
+    wchar_t dllSide[MAX_PATH]{};
+    HMODULE self = nullptr;
+    if (GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                           (LPCWSTR)&WriteLogEverywhere, &self) && self) {
+        if (GetModuleFileNameW(self, dllSide, MAX_PATH)) {
+            wchar_t* slash = wcsrchr(dllSide, L'\\');
+            if (slash) {
+                wcscpy_s(slash + 1, MAX_PATH - (slash - dllSide + 1), L"tracker_debug.txt");
+            }
         }
     }
-    GetTempPathW(MAX_PATH, g_log);
-    wcscat_s(g_log, L"tracker_debug.txt");
+
+    auto append = [&](const wchar_t* path) {
+        if (!path || !path[0]) return;
+        HANDLE h = CreateFileW(path, FILE_APPEND_DATA, FILE_SHARE_READ | FILE_SHARE_WRITE,
+                               nullptr, OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+        if (h == INVALID_HANDLE_VALUE) return;
+        DWORD w = 0;
+        WriteFile(h, line, (DWORD)strlen(line), &w, nullptr);
+        WriteFile(h, "\r\n", 2, &w, nullptr);
+        CloseHandle(h);
+    };
+
+    append(paths[0]);
+    append(paths[1]);
+    if (dllSide[0]) append(dllSide);
 }
 
-static void Log(const char* m) {
-    OutputDebugStringA(m);
-    OutputDebugStringA("\r\n");
-    if (!g_log[0]) return;
-    HANDLE h = CreateFileW(g_log, FILE_APPEND_DATA, FILE_SHARE_READ, nullptr,
-                           OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
-    if (h == INVALID_HANDLE_VALUE) return;
-    DWORD w = 0;
-    WriteFile(h, m, (DWORD)strlen(m), &w, nullptr);
-    WriteFile(h, "\r\n", 2, &w, nullptr);
-    CloseHandle(h);
-}
-
-// SEH: sola questa funzione
 static uintptr_t SafeReadPtr(uintptr_t addr) {
     __try {
         if (IsBadReadPtr((void*)addr, sizeof(uintptr_t))) return 0;
@@ -62,25 +73,24 @@ static lua_State* TryGetLuaState(uintptr_t sc) {
     return nullptr;
 }
 
-// C++ try/catch: sola questa funzione
 static void DoWhitelist() {
-    try {
+    __try {
         DWORD pid = Whitelisting::FindProcess();
-        if (pid) {
-            Whitelisting::Initialize(pid);
-            uintptr_t page = Whitelisting::AllocateExecuteReadPage();
-            Whitelisting::WhitelistPage(page);
-            Log("[boot] whitelist ok");
-        } else {
-            Log("[boot] whitelist no pid");
+        if (!pid) {
+            WriteLogEverywhere("[boot] whitelist no pid");
+            return;
         }
-    } catch (...) {
-        Log("[boot] whitelist fail");
+        Whitelisting::Initialize(pid);
+        uintptr_t page = Whitelisting::AllocateExecuteReadPage();
+        Whitelisting::WhitelistPage(page);
+        WriteLogEverywhere("[boot] whitelist ok");
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        WriteLogEverywhere("[boot] whitelist SEH fail");
     }
 }
 
 static DWORD WINAPI BootstrapThread(LPVOID) {
-    Log("[boot] start");
+    WriteLogEverywhere("[boot] start");
     DoWhitelist();
 
     for (int i = 0; i < 1500; ++i) {
@@ -88,34 +98,34 @@ static DWORD WINAPI BootstrapThread(LPVOID) {
 
         uintptr_t fdm = SafeReadPtr(offsets::DataModel::FakeDatamodelPointer);
         if (!fdm) {
-            if (i % 50 == 0) Log("[boot] wait FakeDataModel");
+            if (i % 50 == 0) WriteLogEverywhere("[boot] wait FakeDataModel");
             continue;
         }
 
         uintptr_t dm = SafeReadPtr(fdm + offsets::DataModel::real_data_model);
         if (!dm) {
-            if (i % 50 == 0) Log("[boot] wait DataModel");
+            if (i % 50 == 0) WriteLogEverywhere("[boot] wait DataModel");
             continue;
         }
 
         uintptr_t sc = SafeReadPtr(dm + offsets::DataModel::scriptcontext);
         if (!sc) {
-            if (i % 50 == 0) Log("[boot] wait ScriptContext");
+            if (i % 50 == 0) WriteLogEverywhere("[boot] wait ScriptContext");
             continue;
         }
 
-        Log("[boot] DM+SC ok");
+        WriteLogEverywhere("[boot] DM+SC ok");
 
         lua_State* L = TryGetLuaState(sc);
         if (!L) {
-            if (i % 50 == 0) Log("[boot] wait lua_State");
+            if (i % 50 == 0) WriteLogEverywhere("[boot] wait lua_State");
             continue;
         }
 
-        Log("[boot] lua_State ok");
+        WriteLogEverywhere("[boot] lua_State ok");
         g_L = L;
         SetupIPC(L);
-        Log("[boot] IPC ready");
+        WriteLogEverywhere("[boot] IPC ready");
 
         using fn_load = void* (*)(lua_State*, const char*, size_t, const char*, void*);
         using fn_call = void (*)(lua_State*, int, int);
@@ -125,25 +135,31 @@ static DWORD WINAPI BootstrapThread(LPVOID) {
         void* cl = load(L, kBootstrapLua, strlen(kBootstrapLua), "@bootstrap", nullptr);
         if (cl) {
             call(L, 0, 0);
-            Log("[boot] bootstrap ok");
+            WriteLogEverywhere("[boot] bootstrap ok");
         } else {
-            Log("[boot] bootstrap load fail");
+            WriteLogEverywhere("[boot] bootstrap load fail");
         }
         break;
     }
 
-    Log("[boot] exit");
+    WriteLogEverywhere("[boot] exit");
     return 0;
 }
 
 BOOL APIENTRY DllMain(HMODULE h, DWORD reason, LPVOID) {
     if (reason == DLL_PROCESS_ATTACH) {
         DisableThreadLibraryCalls(h);
-        InitLog(h);
-        Log("[dll] attached");
+
+        // PRIMA di tutto — prova scrittura immediata
+        WriteLogEverywhere("[dll] attached");
+
         HANDLE t = CreateThread(nullptr, 0, BootstrapThread, nullptr, 0, nullptr);
-        if (t) CloseHandle(t);
-        else Log("[dll] CreateThread fail");
+        if (t) {
+            CloseHandle(t);
+            WriteLogEverywhere("[dll] thread created");
+        } else {
+            WriteLogEverywhere("[dll] CreateThread fail");
+        }
     }
     return TRUE;
 }
