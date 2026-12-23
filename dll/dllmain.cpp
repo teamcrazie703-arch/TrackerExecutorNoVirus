@@ -36,6 +36,16 @@ static void Log(const char* m) {
     CloseHandle(h);
 }
 
+// SEH: sola questa funzione
+static uintptr_t SafeReadPtr(uintptr_t addr) {
+    __try {
+        if (IsBadReadPtr((void*)addr, sizeof(uintptr_t))) return 0;
+        return *(uintptr_t*)addr;
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        return 0;
+    }
+}
+
 static lua_State* TryGetLuaState(uintptr_t sc) {
     const uintptr_t off[] = {
         0x438, 0x430, 0x440, 0x448, 0x450, 0x3F0, 0x400, 0x420, 0x458, 0x460, 0x470
@@ -52,10 +62,8 @@ static lua_State* TryGetLuaState(uintptr_t sc) {
     return nullptr;
 }
 
-static DWORD WINAPI BootstrapThread(LPVOID) {
-    Log("[boot] start");
-
-    // Whitelist subito
+// C++ try/catch: sola questa funzione
+static void DoWhitelist() {
     try {
         DWORD pid = Whitelisting::FindProcess();
         if (pid) {
@@ -69,35 +77,29 @@ static DWORD WINAPI BootstrapThread(LPVOID) {
     } catch (...) {
         Log("[boot] whitelist fail");
     }
+}
+
+static DWORD WINAPI BootstrapThread(LPVOID) {
+    Log("[boot] start");
+    DoWhitelist();
 
     for (int i = 0; i < 1500; ++i) {
         Sleep(40);
 
-        uintptr_t fdm = 0, dm = 0, sc = 0;
-
-        __try {
-            fdm = *(uintptr_t*)offsets::DataModel::FakeDatamodelPointer;
-        } __except (EXCEPTION_EXECUTE_HANDLER) { fdm = 0; }
-
-        if (!fdm || IsBadReadPtr((void*)fdm, 8)) {
+        uintptr_t fdm = SafeReadPtr(offsets::DataModel::FakeDatamodelPointer);
+        if (!fdm) {
             if (i % 50 == 0) Log("[boot] wait FakeDataModel");
             continue;
         }
 
-        __try {
-            dm = *(uintptr_t*)(fdm + offsets::DataModel::real_data_model);
-        } __except (EXCEPTION_EXECUTE_HANDLER) { dm = 0; }
-
-        if (!dm || IsBadReadPtr((void*)dm, 8)) {
+        uintptr_t dm = SafeReadPtr(fdm + offsets::DataModel::real_data_model);
+        if (!dm) {
             if (i % 50 == 0) Log("[boot] wait DataModel");
             continue;
         }
 
-        __try {
-            sc = *(uintptr_t*)(dm + offsets::DataModel::scriptcontext);
-        } __except (EXCEPTION_EXECUTE_HANDLER) { sc = 0; }
-
-        if (!sc || IsBadReadPtr((void*)sc, 8)) {
+        uintptr_t sc = SafeReadPtr(dm + offsets::DataModel::scriptcontext);
+        if (!sc) {
             if (i % 50 == 0) Log("[boot] wait ScriptContext");
             continue;
         }
@@ -139,7 +141,6 @@ BOOL APIENTRY DllMain(HMODULE h, DWORD reason, LPVOID) {
         DisableThreadLibraryCalls(h);
         InitLog(h);
         Log("[dll] attached");
-
         HANDLE t = CreateThread(nullptr, 0, BootstrapThread, nullptr, 0, nullptr);
         if (t) CloseHandle(t);
         else Log("[dll] CreateThread fail");
