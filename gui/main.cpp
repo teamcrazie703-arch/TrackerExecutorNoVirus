@@ -22,27 +22,22 @@ int main(int argc, char** argv) {
                 return;
             }
 
-            std::wstring dllPath = ipc_client::GetTrackerDllPath();
-            bool injected = ipc_client::InjectDll(pids[0], dllPath);
-
-            if (!injected) {
-                hooks::onInjectResult(false, "Inject failed (OpenProcess / LoadLibrary)");
+            std::wstring dll = ipc_client::GetTrackerDllPath();
+            if (!ipc_client::InjectDll(pids[0], dll)) {
+                hooks::onInjectResult(false, "Inject failed (OpenProcess/LoadLibrary)");
                 return;
             }
 
-            bool pipeReady = false;
-            for (int i = 0; i < 50; ++i) {
-                if (ipc_client::IsInjected(pids[0])) {
-                    pipeReady = true;
-                    break;
-                }
+            bool ready = false;
+            for (int i = 0; i < 80; ++i) {
+                if (ipc_client::IsInjected(pids[0])) { ready = true; break; }
                 Sleep(100);
             }
 
-            if (pipeReady)
-                hooks::onInjectResult(true, "DLL injected (PID " + QString::number(pids[0]) + ")");
+            if (ready)
+                hooks::onInjectResult(true, "Injected PID " + QString::number(pids[0]));
             else
-                hooks::onInjectResult(false, "DLL loaded but bootstrap did not create pipe");
+                hooks::onInjectResult(false, "No pipe — open tracker_debug.txt next to tracker.dll");
         }
 
         if (!hooks::pendingScript.isEmpty()) {
@@ -54,17 +49,12 @@ int main(int argc, char** argv) {
                 hooks::onExecuteResult(false, "Roblox not found");
                 return;
             }
-
             if (!ipc_client::IsInjected(pids[0])) {
-                hooks::onExecuteResult(false, "DLL not present in process");
+                hooks::onExecuteResult(false, "Not injected");
                 return;
             }
-
-            bool sent = ipc_client::SendScript(pids[0], code.toStdString());
-            if (sent)
-                hooks::onExecuteResult(true, "Script sent (" + QString::number(code.size()) + " bytes)");
-            else
-                hooks::onExecuteResult(false, "Could not write to pipe");
+            bool ok = ipc_client::SendScript(pids[0], code.toStdString());
+            hooks::onExecuteResult(ok, ok ? "Script sent" : "Pipe write failed");
         }
     });
     timer.start(40);
